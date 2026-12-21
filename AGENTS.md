@@ -2,7 +2,7 @@
 
 ## Project
 PitStop OS: automotive service and customer support SPA.
-Roles: customer, admin, mechanic. Current scope: Milestone 3 (services, REST API, Swagger and external API).
+Roles: customer, admin, mechanic. Current scope: Milestone 4 (JWT, roles, middleware, logging and connected frontend).
 
 ## Technology stack
 - Frontend: HTML, CSS, JavaScript, Bootstrap.
@@ -20,9 +20,10 @@ Roles: customer, admin, mechanic. Current scope: Milestone 3 (services, REST API
 - Backend flow: route -> service -> DAO -> database. Only services call DAO.
 - Use PDO prepared statements; never commit secrets or logs.
 - DAOs share BaseDao and whitelist writable columns. User reads exclude password hashes.
-- Keep tests in tests/, outside application routes. Use an isolated database for API tests.
+- Use an isolated database when checking API changes.
 - Services validate ownership, statuses, stock and price snapshots; grouped changes use transactions.
-- Keep routes thin and update Swagger when endpoints change. JWT and frontend API integration follow in M4.
+- Keep routes thin and update Swagger when endpoints change. Protect API routes with JWT and role middleware; check record ownership in services.
+- Keep API calls in frontend services. Clear the session on 401 and show readable errors on 403.
 - External calls need timeouts, logged failures and friendly errors.
 - JS names: camelCase; PHP classes: PascalCase; database names: snake_case.
 - Follow the student's agreed requirements and current milestone.

@@ -105,3 +105,36 @@ Copilot was used to assist with the service layer, FlightPHP CRUD routes, Swagge
 ### Checks
 
 Tested CRUD operations through Swagger, including creating, retrieving, updating, and deleting service records. Also checked invalid input values, OpenAPI documentation, VIN decoding, and external API error handling.
+
+## Milestone 4
+
+### Tools and tasks
+
+Codex helped implement JWT authentication, role-based access, request and error logging, and connect the frontend to the backend through AJAX calls, following the provided materials.
+
+### Important prompts
+
+1. "Help me implement JWT verification in the authentication middleware."
+2. "Check if my authorization middleware correctly restricts access based on user roles."
+3. "Help me configure separate info and error log files."
+4. "Show me how to include the JWT token in AJAX request headers."
+5. "Help me handle 401 and 403 responses on the frontend."
+6. "Help me connect the VIN decoding endpoint to the existing vehicle form."
+
+### Where the AI was wrong
+
+**1. Incomplete admin user list**
+
+- **What was wrong:** The admin page displayed only customers, leaving mechanic and admin accounts out of the list.
+- **How it was noticed:** During code review and integration checks.
+- **How it was fixed:** The page was updated to display all users and their roles.
+
+**2. Logout navigation issue**
+
+- **What was wrong:** Logging out while a page was loading could leave the previous screen visible.
+- **How it was noticed:** During browser testing.
+- **How it was fixed:** A check was added to prevent an outdated page load from replacing the current screen.
+
+### Checks
+
+Checked login, registration, role permissions, record ownership, CRUD operations, session handling, logs, Swagger authorization and live VIN decoding. Browser checks covered all three roles, data persistence after reload, and light/dark mobile layouts. Temporary automated test files were removed after verification.
