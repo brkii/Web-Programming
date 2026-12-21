@@ -7,16 +7,12 @@ ini_set('error_log', __DIR__ . '/logs/error.log');
 require __DIR__ . '/vendor/autoload.php';
 
 Flight::set('flight.log_errors', false);
-Flight::map('error', static function (Throwable $e): void {
-    $status = $e instanceof HttpException ? $e->getStatus() : 500;
-    $message = $e instanceof HttpException ? $e->getMessage() : 'Something went wrong on the server. Please try again later.';
-    if ($status === 500) { error_log((string) $e); }
-    Flight::response()->clearBody()->status($status)->header('Content-Type', 'application/json; charset=utf-8')
-        ->write(json_encode(['error' => $message], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE))->send();
-});
-Flight::map('notFound', static function (): void {
-    Flight::json(['error' => 'Endpoint not found.'], 404);
-});
+$errors = new ErrorMiddleware();
+Flight::map('error', [$errors, 'handle']);
+Flight::map('notFound', [$errors, 'notFound']);
+Flight::before('start', [new RequestLogMiddleware(), 'start']);
+Flight::register('authService', AuthService::class);
+Flight::map('resources', static fn(): ResourceService => new ResourceService(Flight::get('user')));
 
 Flight::register('userService', UserService::class);
 Flight::register('vehicleService', VehicleService::class);
@@ -29,6 +25,11 @@ Flight::register('supportTicketService', SupportTicketService::class);
 Flight::register('ticketMessageService', TicketMessageService::class);
 Flight::register('vinService', VinService::class);
 
-Flight::route('GET /', static function (): void { Flight::json(['app' => 'PitStop OS API', 'milestone' => 3]); });
-foreach (glob(__DIR__ . '/routes/*Routes.php') as $file) { require $file; }
+Flight::route('GET /', static function (): void { Flight::json(['app' => 'PitStop OS API', 'milestone' => 4]); });
+require __DIR__ . '/routes/AuthRoutes.php';
+Flight::group('', static function (): void {
+    foreach (glob(__DIR__ . '/routes/*Routes.php') as $file) {
+        if (basename($file) !== 'AuthRoutes.php') { require $file; }
+    }
+}, [new AuthMiddleware()]);
 Flight::start();

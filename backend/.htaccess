@@ -1,6 +1,8 @@
 Options -Indexes
 DirectorySlash Off
 RewriteEngine On
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 RewriteRule ^public/v1/docs$ %{REQUEST_URI}/ [R=301,L]
 # /services is an API resource as well as a PHP source directory.
 RewriteRule ^services(?:/|$) index.php [QSA,L]
