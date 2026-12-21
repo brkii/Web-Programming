@@ -2,25 +2,27 @@
 declare(strict_types=1);
 use OpenApi\Attributes as OA;
 
-#[OA\Info(title: 'PitStop OS API', version: '1.0.0', description: 'Milestone 3: service logic, CRUD and VIN lookup. Local development API; JWT authentication and authorization follow in M4. PUT accepts a partial object; omitted fields retain their values. Unknown and read-only fields are rejected. Money is returned as decimal strings.', contact: new OA\Contact(name: 'Amina Brković'))]
+#[OA\OpenApi(security: [['bearerAuth' => []]])]
+#[OA\SecurityScheme(securityScheme: 'bearerAuth', type: 'http', scheme: 'bearer', bearerFormat: 'JWT')]
+#[OA\Info(title: 'PitStop OS API', version: '1.0.0', description: 'Milestone 4: JWT authentication, role and ownership checks, CRUD and VIN lookup. Login first, then use Authorize with the returned token. PUT accepts a partial object; omitted fields retain their values. Unknown and read-only fields are rejected. Money is returned as decimal strings. Admins manage all entities subject to business rules; customers manage their own vehicles, requests and support; mechanics update assigned orders, items and related support. Non-admin user reads return only their own profile. Foreign records return 404. Identity fields for customer-created records and message senders are assigned by the server.', contact: new OA\Contact(name: 'Amina Brković'))]
 #[OA\Server(url: API_BASE_URL, description: 'Current installation')]
 #[OA\Schema(schema: 'Error', type: 'object', required: ['error'], properties: [new OA\Property(property: 'error', type: 'string', example: 'Record not found.')])]
 #[OA\Schema(schema: 'Message', type: 'object', required: ['message'], properties: [new OA\Property(property: 'message', type: 'string', example: 'Record deleted.')])]
-#[OA\Schema(schema: 'UserInput', type: 'object', description: 'Passwords are hashed and never returned. Role changes are blocked when the user has activity. Authentication follows in M4.', additionalProperties: false, required: ['full_name', 'email', 'password', 'city'], properties: [
+#[OA\Schema(schema: 'UserInput', type: 'object', description: 'Passwords are hashed and never returned. Role changes are blocked when the user has activity. Public registration always creates a customer.', additionalProperties: false, required: ['full_name', 'email', 'password', 'city'], properties: [
     new OA\Property(property: 'full_name', type: 'string', maxLength: 100, minLength: 1, example: 'Amina Brković'),
     new OA\Property(property: 'email', type: 'string', maxLength: 190, minLength: 1, format: 'email', example: 'new.customer@example.test'),
     new OA\Property(property: 'password', type: 'string', maxLength: 72, minLength: 1, format: 'password', writeOnly: true, description: '8–72 bytes, at least one letter and one digit.', example: 'PitStop123!'),
     new OA\Property(property: 'role', type: 'string', enum: ['customer', 'admin', 'mechanic'], example: 'customer'),
     new OA\Property(property: 'city', type: 'string', maxLength: 100, minLength: 1, example: 'Sarajevo')
 ])]
-#[OA\Schema(schema: 'UserUpdate', type: 'object', description: 'Passwords are hashed and never returned. Role changes are blocked when the user has activity. Authentication follows in M4.', additionalProperties: false, minProperties: 1, properties: [
+#[OA\Schema(schema: 'UserUpdate', type: 'object', description: 'Passwords are hashed and never returned. Role changes are blocked when the user has activity. Public registration always creates a customer.', additionalProperties: false, minProperties: 1, properties: [
     new OA\Property(property: 'full_name', type: 'string', maxLength: 100, minLength: 1, example: 'Amina Brković'),
     new OA\Property(property: 'email', type: 'string', maxLength: 190, minLength: 1, format: 'email', example: 'new.customer@example.test'),
     new OA\Property(property: 'password', type: 'string', maxLength: 72, minLength: 1, format: 'password', writeOnly: true, description: '8–72 bytes, at least one letter and one digit.', example: 'PitStop123!'),
     new OA\Property(property: 'role', type: 'string', enum: ['customer', 'admin', 'mechanic'], example: 'customer'),
     new OA\Property(property: 'city', type: 'string', maxLength: 100, minLength: 1, example: 'Sarajevo')
 ])]
-#[OA\Schema(schema: 'User', type: 'object', description: 'Passwords are hashed and never returned. Role changes are blocked when the user has activity. Authentication follows in M4.', additionalProperties: false, required: ['full_name', 'email', 'role', 'city', 'id', 'created_at'], properties: [
+#[OA\Schema(schema: 'User', type: 'object', description: 'Passwords are hashed and never returned. Role changes are blocked when the user has activity. Public registration always creates a customer.', additionalProperties: false, required: ['full_name', 'email', 'role', 'city', 'id', 'created_at'], properties: [
     new OA\Property(property: 'id', type: 'integer', minimum: 1, example: 1),
     new OA\Property(property: 'full_name', type: 'string', maxLength: 100, minLength: 1, example: 'Amina Brković'),
     new OA\Property(property: 'email', type: 'string', maxLength: 190, minLength: 1, format: 'email', example: 'new.customer@example.test'),
@@ -28,7 +30,7 @@ use OpenApi\Attributes as OA;
     new OA\Property(property: 'city', type: 'string', maxLength: 100, minLength: 1, example: 'Sarajevo'),
     new OA\Property(property: 'created_at', type: 'string', example: '2026-11-22 12:00:00', description: 'Database timestamp, YYYY-MM-DD HH:MM:SS.')
 ])]
-#[OA\Schema(schema: 'VehicleInput', type: 'object', description: 'The owner must be a customer. VIN and plate are unique. Owner changes are blocked once a vehicle has requests.', additionalProperties: false, required: ['user_id', 'make', 'model', 'year', 'license_plate', 'fuel_type', 'transmission'], properties: [
+#[OA\Schema(schema: 'VehicleInput', type: 'object', description: 'The owner must be a customer. Admin creation requires user_id; customer creation assigns the signed-in user. VIN and plate are unique. Owner changes are blocked once a vehicle has requests.', additionalProperties: false, required: ['make', 'model', 'year', 'license_plate', 'fuel_type', 'transmission'], properties: [
     new OA\Property(property: 'user_id', type: 'integer', minimum: 1, maximum: 2147483647, example: 1),
     new OA\Property(property: 'vin', type: 'string', nullable: true, pattern: '^[A-HJ-NPR-Z0-9]{17}$', example: null),
     new OA\Property(property: 'make', type: 'string', maxLength: 100, minLength: 1, example: 'Volvo'),
@@ -39,7 +41,7 @@ use OpenApi\Attributes as OA;
     new OA\Property(property: 'fuel_type', type: 'string', enum: ['Petrol', 'Diesel', 'Hybrid', 'Electric'], example: 'Hybrid'),
     new OA\Property(property: 'transmission', type: 'string', enum: ['Automatic', 'Manual'], example: 'Automatic')
 ])]
-#[OA\Schema(schema: 'VehicleUpdate', type: 'object', description: 'The owner must be a customer. VIN and plate are unique. Owner changes are blocked once a vehicle has requests.', additionalProperties: false, minProperties: 1, properties: [
+#[OA\Schema(schema: 'VehicleUpdate', type: 'object', description: 'The owner must be a customer. Admin creation requires user_id; customer creation assigns the signed-in user. VIN and plate are unique. Owner changes are blocked once a vehicle has requests.', additionalProperties: false, minProperties: 1, properties: [
     new OA\Property(property: 'user_id', type: 'integer', minimum: 1, maximum: 2147483647, example: 1),
     new OA\Property(property: 'vin', type: 'string', nullable: true, pattern: '^[A-HJ-NPR-Z0-9]{17}$', example: null),
     new OA\Property(property: 'make', type: 'string', maxLength: 100, minLength: 1, example: 'Volvo'),
@@ -50,7 +52,7 @@ use OpenApi\Attributes as OA;
     new OA\Property(property: 'fuel_type', type: 'string', enum: ['Petrol', 'Diesel', 'Hybrid', 'Electric'], example: 'Hybrid'),
     new OA\Property(property: 'transmission', type: 'string', enum: ['Automatic', 'Manual'], example: 'Automatic')
 ])]
-#[OA\Schema(schema: 'Vehicle', type: 'object', description: 'The owner must be a customer. VIN and plate are unique. Owner changes are blocked once a vehicle has requests.', additionalProperties: false, required: ['user_id', 'vin', 'make', 'model', 'year', 'license_plate', 'mileage', 'fuel_type', 'transmission', 'id', 'created_at'], properties: [
+#[OA\Schema(schema: 'Vehicle', type: 'object', description: 'The owner must be a customer. Admin creation requires user_id; customer creation assigns the signed-in user. VIN and plate are unique. Owner changes are blocked once a vehicle has requests.', additionalProperties: false, required: ['user_id', 'vin', 'make', 'model', 'year', 'license_plate', 'mileage', 'fuel_type', 'transmission', 'id', 'created_at'], properties: [
     new OA\Property(property: 'id', type: 'integer', minimum: 1, example: 1),
     new OA\Property(property: 'user_id', type: 'integer', minimum: 1, maximum: 2147483647, example: 1),
     new OA\Property(property: 'vin', type: 'string', nullable: true, pattern: '^[A-HJ-NPR-Z0-9]{17}$', example: null),
@@ -212,17 +214,17 @@ use OpenApi\Attributes as OA;
     new OA\Property(property: 'status', type: 'string', enum: ['Open', 'In Progress', 'Waiting for Customer', 'Resolved', 'Closed'], example: 'Open'),
     new OA\Property(property: 'created_at', type: 'string', example: '2026-11-22 12:00:00', description: 'Database timestamp, YYYY-MM-DD HH:MM:SS.')
 ])]
-#[OA\Schema(schema: 'TicketMessageInput', type: 'object', description: 'A customer may only reply to their own ticket; staff may reply to any open conversation. Resolved/Closed tickets reject replies. Only the latest reply can be edited or deleted; the opening message is preserved. ticket_id and sender_id cannot change. These relationship checks do not authenticate the caller (M4).', additionalProperties: false, required: ['ticket_id', 'sender_id', 'message'], properties: [
+#[OA\Schema(schema: 'TicketMessageInput', type: 'object', description: 'A customer may only reply to their own ticket; staff may reply to any open conversation. Resolved/Closed tickets reject replies. Only the latest reply can be edited or deleted; the opening message is preserved. ticket_id and sender_id cannot change. Sender identity comes from the authenticated user.', additionalProperties: false, required: ['ticket_id', 'message'], properties: [
     new OA\Property(property: 'ticket_id', type: 'integer', minimum: 1, maximum: 2147483647, example: 1),
     new OA\Property(property: 'sender_id', type: 'integer', minimum: 1, maximum: 2147483647, example: 5),
     new OA\Property(property: 'message', type: 'string', maxLength: 10000, minLength: 1, example: 'Your appointment is confirmed.')
 ])]
-#[OA\Schema(schema: 'TicketMessageUpdate', type: 'object', description: 'A customer may only reply to their own ticket; staff may reply to any open conversation. Resolved/Closed tickets reject replies. Only the latest reply can be edited or deleted; the opening message is preserved. ticket_id and sender_id cannot change. These relationship checks do not authenticate the caller (M4).', additionalProperties: false, minProperties: 1, properties: [
+#[OA\Schema(schema: 'TicketMessageUpdate', type: 'object', description: 'A customer may only reply to their own ticket; staff may reply to any open conversation. Resolved/Closed tickets reject replies. Only the latest reply can be edited or deleted; the opening message is preserved. ticket_id and sender_id cannot change. Sender identity comes from the authenticated user.', additionalProperties: false, minProperties: 1, properties: [
     new OA\Property(property: 'ticket_id', type: 'integer', minimum: 1, maximum: 2147483647, example: 1),
     new OA\Property(property: 'sender_id', type: 'integer', minimum: 1, maximum: 2147483647, example: 5),
     new OA\Property(property: 'message', type: 'string', maxLength: 10000, minLength: 1, example: 'Your appointment is confirmed.')
 ])]
-#[OA\Schema(schema: 'TicketMessage', type: 'object', description: 'A customer may only reply to their own ticket; staff may reply to any open conversation. Resolved/Closed tickets reject replies. Only the latest reply can be edited or deleted; the opening message is preserved. ticket_id and sender_id cannot change. These relationship checks do not authenticate the caller (M4).', additionalProperties: false, required: ['ticket_id', 'sender_id', 'message', 'id', 'created_at'], properties: [
+#[OA\Schema(schema: 'TicketMessage', type: 'object', description: 'A customer may only reply to their own ticket; staff may reply to any open conversation. Resolved/Closed tickets reject replies. Only the latest reply can be edited or deleted; the opening message is preserved. ticket_id and sender_id cannot change. Sender identity comes from the authenticated user.', additionalProperties: false, required: ['ticket_id', 'sender_id', 'message', 'id', 'created_at'], properties: [
     new OA\Property(property: 'id', type: 'integer', minimum: 1, example: 1),
     new OA\Property(property: 'ticket_id', type: 'integer', minimum: 1, maximum: 2147483647, example: 1),
     new OA\Property(property: 'sender_id', type: 'integer', minimum: 1, maximum: 2147483647, example: 5),

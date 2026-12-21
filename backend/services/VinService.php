@@ -13,6 +13,7 @@ class VinService
         if ($year !== null) { $url .= '&modelyear=' . $year; }
         try {
             $response = $this->client->get($url);
+            Logger::info('EXTERNAL_API', ['provider' => 'NHTSA vPIC', 'status' => 200]);
             $row = $response['Results'][0] ?? null;
             if (!is_array($row) || !array_key_exists('ErrorCode', $row)) { throw new RuntimeException('Unexpected NHTSA response structure.'); }
             $value = static function (string $key) use ($row): ?string {
@@ -30,7 +31,7 @@ class VinService
                 'message' => $codes === '0' ? 'Review the decoded values before saving your vehicle.' : 'Some VIN details could not be decoded. Check the VIN and enter missing details manually.',
             ];
         } catch (Throwable $e) {
-            error_log('VIN lookup failed: ' . $e->getMessage());
+            Logger::error('EXTERNAL_API_FAILED', ['provider' => 'NHTSA vPIC', 'reason' => $e->getMessage()]);
             throw new ExternalServiceException('VIN lookup is temporarily unavailable. You can enter vehicle details manually.', 0, $e);
         }
     }

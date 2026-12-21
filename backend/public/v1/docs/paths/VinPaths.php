@@ -13,6 +13,8 @@ class VinPaths
             new OA\Parameter(name: 'model_year', in: 'query', required: false, schema: new OA\Schema(type: 'integer', minimum: 1980, maximum: 2155), example: 2003),
         ],
         responses: [
+            new OA\Response(response: 401, description: 'Missing, expired or invalid token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Action not allowed for this role', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 200, description: 'Decoded vehicle, possibly incomplete', content: new OA\JsonContent(
                 type: 'object', required: ['vin', 'make', 'model', 'year', 'fuel_type', 'body_class', 'source', 'complete', 'message'], properties: [
                     new OA\Property(property: 'vin', type: 'string'),

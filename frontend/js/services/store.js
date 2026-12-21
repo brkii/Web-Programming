@@ -1,28 +1,36 @@
-import {seed} from '../mockData.js';
-// The only data-access boundary. Replace with asynchronous API services in M4.
-export const db=structuredClone(seed);
-export const session={role:'customer',userId:1};
-export const find=(table,id)=>db[table].find(row=>row.id===Number(id));
-export function save(table,values,id){
- if(id){const row=find(table,id); if(!row)throw Error('Record no longer exists.'); Object.assign(row,values); return row;}
- const row={...values,id:Math.max(0,...db[table].map(r=>r.id))+1};db[table].push(row);return row;
+import {request, getToken} from './api.js';
+import {session} from './auth.js';
+export {session} from './auth.js';
+const resources = {users:'users', vehicles:'vehicles', services:'services', parts:'parts', requests:'service-requests', orders:'service-orders', items:'service-order-items', tickets:'support-tickets', messages:'ticket-messages'};
+export const db = Object.fromEntries(Object.keys(resources).map(key => [key, []]));
+export let people = [];
+export const find = (table, id) => db[table]?.find(row => row.id === Number(id));
+export const personName = id => find('users', id)?.full_name || people.find(user => user.id === Number(id))?.full_name || (id ? `User #${id}` : 'Unassigned');
+export function clearData() { for (const key of Object.keys(resources)) db[key] = []; people = []; }
+export async function refresh() {
+ const token = getToken();
+ const entries = Object.entries(resources);
+ const values = await Promise.all([...entries.map(([,path]) => request(path)), request('people')]);
+ if (!token || getToken() !== token) return;
+ entries.forEach(([key], index) => { db[key] = values[index]; });
+ people = values[entries.length];
+ const user = find('users', session.userId); if (user) { session.user = user; session.role = user.role; }
 }
-export function remove(table,id){
- const dependencies={users:[['vehicles','user_id'],['requests','requested_by'],['orders','mechanic_id'],['tickets','customer_id'],['messages','sender_id']],vehicles:[['requests','vehicle_id']],services:[['requests','service_id'],['items','service_id']],parts:[['items','part_id']]};
- if((dependencies[table]||[]).some(([t,k])=>db[t].some(r=>r[k]===Number(id))))throw Error('This record has linked history. Keep it to preserve service records.');
- db[table]=db[table].filter(r=>r.id!==Number(id));
+export async function save(table, values, id) {
+ return request(resources[table] + (id ? `/${id}` : ''), {method: id ? 'PUT' : 'POST', data: values});
 }
-export const customerVehicles=()=>db.vehicles.filter(v=>v.user_id===session.userId);
-export const visibleRequests=()=>session.role==='customer'?db.requests.filter(r=>r.requested_by===session.userId):db.requests;
-export const visibleTickets=()=>session.role==='customer'?db.tickets.filter(t=>t.customer_id===session.userId):db.tickets;
-export const money=value=>new Intl.NumberFormat('en-BA',{style:'currency',currency:'BAM'}).format(value||0);
-export function updateRequest(id,status,mechanicId){
- const request=find('requests',id); request.status=status;
- let order=db.orders.find(o=>o.service_request_id===request.id);
- if(!order&&!['Requested','Cancelled'].includes(status)){
-  const service=find('services',request.service_id);
-  order=save('orders',{service_request_id:request.id,mechanic_id:mechanicId||null,diagnosis:'Awaiting workshop assessment.',status,estimated_cost:service.standard_price,final_cost:null,created_at:new Date().toISOString().slice(0,10)});
-  save('items',{service_order_id:order.id,service_id:service.id,part_id:null,quantity:1,unit_price:service.standard_price});
+export const remove = (table, id) => request(`${resources[table]}/${id}`, {method: 'DELETE'});
+export const decodeVin = vin => request('vin/' + encodeURIComponent(vin));
+export const customerVehicles = () => db.vehicles.filter(vehicle => vehicle.user_id === session.userId);
+export const visibleRequests = () => db.requests;
+export const visibleTickets = () => db.tickets;
+export const money = value => new Intl.NumberFormat('en-BA', {style:'currency', currency:'BAM'}).format(value || 0);
+export async function updateRequest(id, status, mechanicId) {
+ const order = db.orders.find(row => row.service_request_id === Number(id));
+ if (order) return save('orders', {status, ...(mechanicId !== undefined ? {mechanic_id: mechanicId} : {})}, order.id);
+ if (status === 'Approved') {
+  const serviceRequest = find('requests', id);
+  return save('orders', {service_request_id: Number(id), mechanic_id: mechanicId ?? null, estimated_cost: find('services', serviceRequest.service_id)?.standard_price ?? '0.00'});
  }
- if(order){order.status=status;if(mechanicId!==undefined)order.mechanic_id=mechanicId;if(status==='Completed')order.final_cost=db.items.filter(i=>i.service_order_id===order.id).reduce((sum,i)=>sum+i.quantity*i.unit_price,0);else order.final_cost=null;}
+ return save('requests', {status}, id);
 }

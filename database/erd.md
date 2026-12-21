@@ -129,8 +129,8 @@ erDiagram
 - Restrict deleting referenced customers, vehicles, services or parts. Preserve historical orders and conversations. Plan archiving instead of destructive history deletion.
 - Requests: Requested, Approved, Diagnosing, In Progress, Ready for Pickup, Completed, Cancelled. Orders use the corresponding workshop subset. M3 updates both in one transaction.
 - Tickets: Open, In Progress, Waiting for Customer, Resolved, Closed. A ticket begins with one message created in the same transaction.
-- M2 sample passwords use bcrypt hashes; the static frontend still has no real authentication. UserDao excludes hashes from ordinary reads.
-- M2 implements the schema and DAO layer; M3 adds business rules, transactions and routes. Actual authorization follows in M4.
+- Sample passwords use bcrypt hashes; M4 login verifies them and issues JWT sessions. UserDao excludes hashes from ordinary reads.
+- M2 implements the schema and DAO layer; M3 adds business rules, transactions and routes. M4 adds JWT authentication, role middleware and record ownership checks.
 
 ## Frontend collection mapping
 `users`, `vehicles`, `services`, `parts` retain their names. `requests` -> service_requests; `orders` -> service_orders; `items` -> service_order_items; `tickets` -> support_tickets; `messages` -> ticket_messages. These short frontend collection names are internal; API services will normalize responses.
